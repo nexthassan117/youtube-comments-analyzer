@@ -243,7 +243,12 @@ neutral
 
     result = gemini_request(prompt, api_key)
 
-    return result.get("comments", [])
+    if not isinstance(result, dict):
+        raise Exception("أعاد Gemini نتيجة بصيغة غير متوقعة")
+
+    comments_out = result.get("comments", [])
+
+    return comments_out if isinstance(comments_out, list) else []
 
 
 # ---------------- تحليل شامل للجمهور ----------------
@@ -288,7 +293,22 @@ def generate_insights(results, api_key):
 {json.dumps(sample, ensure_ascii=False)}
 """
 
-    return gemini_request(prompt, api_key)
+    report = gemini_request(prompt, api_key)
+
+    if not isinstance(report, dict):
+        raise Exception("أعاد Gemini تقريرًا بصيغة غير متوقعة")
+
+    for key in ("strengths", "criticisms", "topics", "suggestions"):
+        value = report.get(key)
+        if isinstance(value, str):
+            report[key] = [value] if value.strip() else []
+        elif not isinstance(value, list):
+            report[key] = []
+
+    if not isinstance(report.get("summary"), str):
+        report["summary"] = ""
+
+    return report
 
 
 # ---------------- واجهة التحليل ----------------
